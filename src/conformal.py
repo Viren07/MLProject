@@ -1,10 +1,5 @@
-"""Split conformal prediction with the LAC score, plus the metrics we report.
-
-Score of candidate option j = total probability of the OTHER options. This equals
-1 - p_j but is computed as a sum of small positive numbers, so it stays precise when
-the model is nearly certain (p close to 1). Computing 1 - p directly rounds to exactly
-0 for saturated models, creating ties that distort coverage.
-"""
+"""Split conformal prediction with the LAC score, and the metrics we report.
+A candidate's score is the total probability of the other options, which stays precise when the model is near certain."""
 from __future__ import annotations
 
 import math
@@ -13,7 +8,7 @@ import numpy as np
 
 
 def all_scores(probs) -> np.ndarray:
-    """(n, K) probabilities -> (n, K) score of each candidate label."""
+    """(n, K) probabilities to (n, K) score per candidate label."""
     P = np.asarray(probs, dtype=float)
     return np.stack([np.delete(P, j, axis=1).sum(axis=1) for j in range(P.shape[1])], axis=1)
 
@@ -24,7 +19,7 @@ def true_scores(probs, gold) -> np.ndarray:
 
 
 def calibrate(scores, alpha: float = 0.10) -> float:
-    """Threshold = the ceil((n+1)(1-alpha))-th smallest calibration score (inf if n too small)."""
+    """Threshold is the ceil((n+1)(1-alpha))-th smallest calibration score."""
     s = np.sort(np.asarray(scores, dtype=float))
     n = len(s)
     k = math.ceil(round((n + 1) * (1 - alpha), 9))
@@ -32,7 +27,7 @@ def calibrate(scores, alpha: float = 0.10) -> float:
 
 
 def prediction_sets(probs, qhat: float) -> np.ndarray:
-    """Boolean (n, K) matrix: option j is in the set when its score <= qhat."""
+    """Boolean (n, K) matrix. Option j is in the set when its score is at or below qhat."""
     return all_scores(probs) <= qhat
 
 
@@ -47,8 +42,8 @@ def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
 
 
 def evaluate(probs, gold, qhat: float) -> dict:
-    """Coverage splits into three parts: 1 - coverage = empty + multi-option misses + silent failures.
-    Only silent failures (a single wrong answer) are unflagged errors; empty sets are abstentions."""
+    """Coverage decomposes as 1 - coverage = empty + multi-option misses + silent failures.
+    Only silent failures go unflagged."""
     P, g = np.asarray(probs, dtype=float), np.asarray(gold)
     n = len(g)
     sets = prediction_sets(P, qhat)

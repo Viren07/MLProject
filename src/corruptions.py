@@ -1,24 +1,5 @@
-"""Image corruptions on one standard severity scale.
-
-Severity is a percent of each family's maximum usable strength: 25, 50, 75 or 100, written
-as "family:severity", e.g. "pixelate:75". 100 is the harshest level judged still recognizable
-as a room. Percentages are comparable within a family, not across families.
-
-  gaussian_noise  sigma 0.20 / 0.40 / 0.60 / 0.80
-  pixelate        resolution kept 50% / 25% / 12.5% / 6.25%
-  defocus_blur    disk radius 3.5 / 7 / 10.5 / 14 px
-  blur_gray       the same blur, then grayscale
-  cutmix          share of the frame taken from another room 7.5% / 15% / 22.5% / 30%
-  mixup           weight of the other room 0.10 / 0.20 / 0.30 / 0.40
-  fisheye         barrel distortion k 0.5 / 1 / 2 / 4
-  grayscale       100 only
-
-Everything is deterministic: random draws come from a generator seeded by (family, severity,
-key), where key is stable per image, so the same inputs always give identical pixels. Corrupted
-images are therefore regenerated on demand and never stored (the dataset is research-use only).
-cutmix and mixup need a second image, taken from images that are in NO split (see partners.py);
-the label stays the base room.
-"""
+"""Image corruptions on one severity scale, written as family:severity, such as pixelate:75.
+Severity is a percent of that family's hardest usable level. Every draw is seeded, so the pixels are reproducible."""
 from __future__ import annotations
 
 import hashlib
@@ -83,7 +64,7 @@ def mix(img: Image.Image, partner: Image.Image, lam: float) -> Image.Image:
 
 
 def fisheye_k(img: Image.Image, k: float) -> Image.Image:
-    """Barrel distortion: center magnified, periphery squeezed, black corners."""
+    """Barrel distortion. Centre magnified, edges squeezed, corners black."""
     from scipy.ndimage import map_coordinates
     arr = np.asarray(img.convert("RGB"), dtype=np.float32)
     h, w = arr.shape[:2]

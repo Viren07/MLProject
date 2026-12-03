@@ -1,3 +1,4 @@
+"""Tests condition naming and the per-condition run loop in src/grid.py."""
 import numpy as np
 from PIL import Image
 

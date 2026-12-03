@@ -1,14 +1,5 @@
-"""CLIP baseline: probabilities from image-text similarity, with no letters to read.
-
-CLIP measures how well an image matches a text prompt. Prompting it with the five offered
-room names and taking a softmax over those five similarities gives a probability per option,
-on the same footing as the letter probabilities read out of a VLM, so the conformal code
-runs unchanged. There is no first token and nothing to renormalize, so `letter_mass` is
-always 1.0 and the low-mass diagnostic never fires.
-
-The image goes through the same JPEG re-encode as the API models. Without it CLIP would be
-scoring slightly cleaner pictures than the model it is being compared against.
-"""
+"""CLIP baseline, scored without letters.
+The five room names are matched against the image and the similarities are softmaxed, so the conformal code sees the same shape of probabilities as a VLM."""
 from __future__ import annotations
 
 import hashlib
@@ -36,13 +27,8 @@ def build_prompts(options: list[str], template: str = PROMPT_TEMPLATE) -> list[s
 
 
 def projected(out, expected_dim: int | None = None):
-    """Unwrap the projected embedding from get_image_features / get_text_features.
-
-    transformers 5 returns a BaseModelOutputWithPooling holding the projected features in
-    `pooler_output`; transformers 4 returned the tensor itself. The width check is the point
-    of this function: the vision tower's unprojected hidden states are a different width and
-    would silently corrupt every score rather than raising.
-    """
+    """Pulls the projected embedding out of what get_image_features returns.
+    The width check catches a transformers API change that would otherwise corrupt every score in silence."""
     feat = out if hasattr(out, "norm") else getattr(out, "pooler_output", None)
     if feat is None or not hasattr(feat, "norm"):
         raise RuntimeError(f"CLIP returned {type(out).__name__}, which holds no usable embedding.")
@@ -55,7 +41,7 @@ def projected(out, expected_dim: int | None = None):
 
 
 class CLIPScorer:
-    """Same .score(image, options) contract as GPTScorer, so src/grid.py needs no changes."""
+    """Same score(image, options) contract as GPTScorer."""
 
     def __init__(self, model: str = "clip-vit-base-patch32", hf_id: str = DEFAULT_HF_ID,
                  cache_dir: str | Path = "results/raw/cache", jpeg_quality: int = 95,
@@ -79,7 +65,7 @@ class CLIPScorer:
         return hashlib.sha1(blob.encode()).hexdigest()
 
     def _text_features(self, options: list[str]):
-        """Encode each option name once and reuse it; the 67 class names recur constantly."""
+        """Encodes each option name once and caches it."""
         missing = [o for o in options if o not in self._text_cache]
         if missing:
             batch = self.processor(text=build_prompts(missing, self.template),

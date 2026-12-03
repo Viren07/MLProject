@@ -1,3 +1,4 @@
+"""Tests model lookup and the headline condition list in src/report.py."""
 import pytest
 
 from src.report import headline_conditions, resolve_model

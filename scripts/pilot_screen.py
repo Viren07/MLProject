@@ -1,13 +1,5 @@
-"""Pilot screen: how much does each corruption level hurt GPT-4o on the 100 PILOT images?
-
-    python scripts/pilot_screen.py                                      # the grid in configs/experiment.yaml
-    python scripts/pilot_screen.py pixelate:25,50,75,100 fisheye:100    # any family:levels
-
-Pilot split only (never calibration or test). Prints accuracy, confidence, and how many wrong
-answers were confidently wrong (top probability >= 0.9), then one combined table, and writes it
-to results/pilot_standard_levels.md. Saves before/after example strips to results/raw/screen_examples/
-so you can check each level still looks like a recognizable room.
-"""
+"""Measures how much each corruption level hurts GPT-4o on the 100 pilot images.
+Usage: python scripts/pilot_screen.py [family:levels ...]"""
 from __future__ import annotations
 
 import sys
@@ -47,7 +39,7 @@ def main() -> int:
 
 
 def summarize(rows) -> None:
-    """One combined table (accuracy by family and level) and a markdown copy for the paper's appendix."""
+    """One combined table of accuracy by family and level, plus a markdown copy."""
     levels = sorted({r["level"] for r in rows if r["level"] != 0})
     fams = list(dict.fromkeys(r["name"] for r in rows))
     clean = next(r for r in rows if r["level"] == 0)

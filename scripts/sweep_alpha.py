@@ -1,11 +1,5 @@
-"""Does the finding depend on the reliability target we asked for? Recompute it across targets.
-
-    python scripts/sweep_alpha.py [--model gpt-4o]
-
-Reads only saved probabilities, so it costs nothing and needs no API key. Writes a
-long-format CSV and a two-panel figure: coverage against the requested target, and how
-long the shortlists have to get to deliver it.
-"""
+"""Recomputes the result across reliability targets. Reads saved probabilities only, so it is free.
+Usage: python scripts/sweep_alpha.py [--model NAME]"""
 from __future__ import annotations
 
 import argparse

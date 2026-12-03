@@ -1,11 +1,5 @@
-"""Turn the Hugging Face (FiftyOne) copy of Indoor67 into data/indoor67/Images/<class>/*.jpg.
-
-    hf download Voxel51/IndoorSceneRecognition --repo-type dataset --local-dir data/indoor67_raw
-    python scripts/prepare_indoor67.py
-
-Labels come from samples.json (ground_truth.label). Files are hard-linked when
-possible (no extra disk), otherwise copied. Safe to rerun. Images stay out of git.
-"""
+"""Turns the Hugging Face copy of Indoor67 into data/indoor67/Images/<class>/*.jpg.
+Usage: python scripts/prepare_indoor67.py, after the hf download. Safe to rerun."""
 from __future__ import annotations
 
 import argparse

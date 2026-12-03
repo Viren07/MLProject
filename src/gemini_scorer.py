@@ -1,13 +1,5 @@
-"""Gemini scored the same way as GPT-4o: first-token letter probabilities from the API's logprobs.
-
-Only some Gemini versions return logprobs. The 2.x line does; 3.x and later refuse the parameter,
-so they cannot be scored this way at all and are excluded from the panel rather than scored by a
-different rule. If a model returns a 400 mentioning logprobs, that is what has happened.
-
-Two settings matter beyond the obvious. Thinking is disabled, because a thinking model spends its
-first tokens on reasoning and the first token would not be the answer letter. And the output is
-capped at one token, because that is the only position we read.
-"""
+"""Gemini scored like GPT-4o, from first-token letter logprobs.
+Only the 2.x line returns logprobs. Later versions refuse the parameter and cannot be scored this way."""
 from __future__ import annotations
 
 import hashlib
@@ -33,11 +25,8 @@ def _is_logprobs_refusal(exc: Exception) -> bool:
 
 
 def top_logprobs_from(resp) -> list[tuple[str, float]]:
-    """Pull (token, logprob) pairs for the FIRST output token out of a GenerateContentResponse.
-
-    The SDK has moved this field around, so try the documented path and fail loudly with what was
-    actually present rather than silently returning an empty distribution.
-    """
+    """Pulls (token, logprob) pairs for the first output token.
+    Fails loudly with whatever was present, because the SDK keeps moving this field."""
     cand = (getattr(resp, "candidates", None) or [None])[0]
     result = getattr(cand, "logprobs_result", None) if cand is not None else None
     if result is None:
@@ -62,7 +51,7 @@ def top_logprobs_from(resp) -> list[tuple[str, float]]:
 
 
 class GeminiScorer:
-    """Same .score(image, options) contract as GPTScorer."""
+    """Same score(image, options) contract as GPTScorer."""
 
     def __init__(self, model: str = "gemini-2.5-flash", cache_dir: str | Path = "results/raw/cache",
                  jpeg_quality: int = 95, top_logprobs: int = 20, client=None, max_retries: int = 6):

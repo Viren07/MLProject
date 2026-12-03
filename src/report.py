@@ -1,4 +1,4 @@
-"""Shared helpers for the reporting scripts (analyze, sweep_alpha, robustness)."""
+"""Shared helpers for the reporting scripts."""
 from __future__ import annotations
 
 import numpy as np
@@ -7,14 +7,14 @@ from .dataset import LETTERS
 
 
 def arrays(rows, items):
-    """Saved prob rows + manifest items -> (probabilities (n, K), gold index (n,))."""
+    """Saved prob rows plus manifest items to (probabilities (n, K), gold index (n,))."""
     gold = {it["id"]: LETTERS.index(it["answer"]) for it in items}
     return (np.array([r["probs"] for r in rows], dtype=float),
             np.array([gold[r["id"]] for r in rows]))
 
 
 def resolve_model(cfg: dict, name: str | None = None) -> dict:
-    """Pick a model block from the config by name, defaulting to the first one listed."""
+    """Picks a model block from the config by name, defaulting to the first listed."""
     models = cfg["models"]
     if name is None:
         return models[0]
@@ -26,5 +26,5 @@ def resolve_model(cfg: dict, name: str | None = None) -> dict:
 
 
 def headline_conditions(conds) -> list[str]:
-    """Clean plus every family at full strength: the set worth putting on one chart."""
+    """Clean plus every family at full strength."""
     return ["clean"] + [c for c in conds if c.endswith(":100")]

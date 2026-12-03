@@ -1,10 +1,5 @@
-"""Pilot: run GPT-4o on the pilot split (clean images only) and check difficulty.
-
-    python scripts/run_pilot.py --n 20     # smoke test first
-    python scripts/run_pilot.py            # all 100 pilot images
-
-Uses ONLY the pilot split. Never touches calibration or test.
-"""
+"""Runs GPT-4o on the pilot split, clean images only, to check how hard the task is.
+Usage: python scripts/run_pilot.py [--n 20]. Never touches calibration or test."""
 from __future__ import annotations
 
 import argparse

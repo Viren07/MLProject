@@ -1,16 +1,5 @@
-"""How much of the result depends on which photos happened to be drawn?
-
-    python scripts/robustness.py [--model gpt-4o] [--reps 2000]
-
-Two checks, both from saved probabilities, so neither costs anything:
-
-  1. Calibration re-draw. Resample the calibration photos, recompute the cut-off, and
-     reapply it to the fixed test conditions. Shows how far coverage moves when the
-     calibration set is the only thing that changes.
-  2. Clean re-split. Pool the clean calibration and test photos, cut them at random into
-     two halves of the original sizes, and recalibrate. Mean coverage should land on the
-     target; this is the check that the whole procedure is wired up correctly.
-"""
+"""Checks how much the result depends on which photos were drawn. Reads saved probabilities only.
+Usage: python scripts/robustness.py [--model NAME] [--reps 2000]"""
 from __future__ import annotations
 
 import argparse

@@ -1,4 +1,5 @@
-"""Sanity check: run this after setup. `python scripts/check_env.py`"""
+"""Sanity check to run after setup.
+Usage: python scripts/check_env.py"""
 import importlib
 import os
 import sys

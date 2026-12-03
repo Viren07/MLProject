@@ -1,4 +1,4 @@
-"""Run one condition (clean or a corruption at a severity) over a list of items and save probs."""
+"""Runs one condition, clean or a corruption, over a list of items and saves the probabilities."""
 from __future__ import annotations
 
 import json
@@ -27,7 +27,7 @@ def apply_condition(img: Image.Image, cond: str, item_id: str, seed: int = 0,
 
 
 def render_item(img: Image.Image, cond: str, item: dict, seed: int = 0, partners=None) -> Image.Image:
-    """Apply `cond` to an item's image, fetching a partner image when the condition needs one."""
+    """Applies a condition to an item's image, fetching a partner image when the condition needs one."""
     partner = None
     if cond != "clean" and cond.split(":")[0] in NEEDS_PARTNER:
         if partners is None:

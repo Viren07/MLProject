@@ -1,26 +1,5 @@
-"""Compare models on equal footing, and measure how many of their own errors they flag.
-
-    python scripts/compare_models.py                 # matched targets (default)
-    python scripts/compare_models.py --fixed         # every model at the config's target instead
-    python scripts/compare_models.py --offset 5      # matched target = clean accuracy minus this
-
-Why matched targets. Split conformal reads its cut-off off the calibration scores at the
-requested quantile. Ask for less reliability than the model's accuracy and that quantile sits
-among images the model got right, where scores are tiny, so shortlists come out singleton or
-empty. Ask for more and the quantile is forced into the region of images it got wrong, where
-scores are near one, so shortlists widen. A single fixed target therefore lands on opposite
-sides of that boundary for models of different accuracy, and the resulting difference in
-behaviour says nothing about robustness. Giving each model a target a fixed margin below its
-own clean calibration accuracy puts every model on the same side of its own boundary.
-
-Because targets then differ, coverage is no longer comparable across models: 70% is a disaster
-against a 90% promise and fine against a 76% one. The comparable quantity is the shortfall,
-the model's own target minus the coverage it delivered, which is near zero on clean images by
-construction and so isolates the damage done by corruption.
-
-Nothing here touches the test labels to pick a target: accuracy comes from the calibration
-split, which calibration is already allowed to see.
-"""
+"""Compares models on equal footing and measures how many of their own errors they flag.
+Usage: python scripts/compare_models.py [--fixed] [--offset 5]"""
 from __future__ import annotations
 
 import argparse
@@ -55,14 +34,13 @@ def measure(P, g, qhat: float) -> dict:
         "silent": float(silent.mean()),
         "commit": float((size == 1).mean()),
         "wrong_given_commit": float((~covered[size == 1]).mean()) if (size == 1).any() else float("nan"),
-        # of everything the model got wrong, the share conformal did NOT wave through as a
-        # single confident answer. 1.0 would mean every mistake came with a visible flag.
+        # Share of the model's mistakes that conformal did not wave through as one confident answer.
         "errors_flagged": float(1 - silent.sum() / wrong.sum()) if wrong.any() else float("nan"),
     }
 
 
 def model_setup(cfg, model: str, man, offset: float | None):
-    """Return (target, qhat, clean calibration accuracy) for one model."""
+    """Returns (target, qhat, clean calibration accuracy) for one model."""
     out = cfg.get("probs_dir", "results/probs")
     cal = load_probs(out, model, "calibration", "clean")
     if cal is None:

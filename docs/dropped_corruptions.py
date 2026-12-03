@@ -1,11 +1,5 @@
-"""REFERENCE ONLY. Not imported by the pipeline.
-
-Implementations of the corruptions that were screened on the 100 pilot images and dropped because
-GPT-4o stayed within about 4 points of clean even at their harshest level (results/pilot_screening.md).
-Kept so that screening can be reproduced. Severity numbers here are the old 1-7 levels, not the
-25/50/75/100 standard scale. `contrast`, `fog` and the early `pixelate` levels came from the
-`imagecorruptions` package (pip install imagecorruptions); they are not reproduced here.
-"""
+"""Reference only, never imported. Corruptions screened on the pilot and dropped for being too mild.
+Severity numbers here are the old 1-7 levels, not the 25/50/75/100 scale."""
 import numpy as np
 from PIL import Image
 
@@ -29,7 +23,7 @@ def vignette(img, severity, gray=False):
 
 
 def patch(img, severity, rng):
-    """High-contrast checkerboard sticker. A distractor patch, not optimized against any model."""
+    """High-contrast checkerboard sticker."""
     arr = np.array(img.convert("RGB"))
     h, w = arr.shape[:2]
     side = min(round((PATCH_AREA[severity] * w * h) ** 0.5), h, w)
@@ -43,7 +37,7 @@ def patch(img, severity, rng):
 
 
 def shuffle(img, severity, rng):
-    """Grid scramble: cut into g x g tiles and permute them."""
+    """Grid scramble. Cuts the image into g x g tiles and permutes them."""
     g = SHUFFLE_GRID[severity]
     arr = np.array(img.convert("RGB"))
     h, w = (arr.shape[0] // g) * g, (arr.shape[1] // g) * g

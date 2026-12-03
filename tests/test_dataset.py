@@ -1,3 +1,4 @@
+"""Tests split sizes, disjointness, class balance and answer-letter balance in src/dataset.py."""
 import copy
 from collections import Counter
 

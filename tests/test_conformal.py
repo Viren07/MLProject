@@ -1,3 +1,4 @@
+"""Tests the cut-off, the prediction sets and the coverage decomposition in src/conformal.py."""
 import math
 
 import numpy as np

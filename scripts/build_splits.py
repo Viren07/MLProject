@@ -1,10 +1,5 @@
-"""Build the pilot/calibration/test manifest. Run ONCE, then commit the output.
-
-    python scripts/build_splits.py
-
-Reads settings from configs/experiment.yaml. Unreadable images are dropped from
-the pool BEFORE sampling, so the draw stays unbiased and deterministic.
-"""
+"""Builds the pilot, calibration and test manifest. Run once, then commit the output.
+Usage: python scripts/build_splits.py"""
 from __future__ import annotations
 
 import argparse

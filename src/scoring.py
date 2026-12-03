@@ -1,11 +1,5 @@
 """Prompt building, GPT-4o letter probabilities, and a disk cache.
-
-For each image we ask a 5-option question and read the model's probability of each
-answer letter from the first output token's top log-probabilities (KnowNo style).
-Probabilities are renormalized over the offered letters. `letter_mass` (raw mass
-before renormalizing) is kept as a diagnostic: if it is low, the model is not
-answering with a bare letter and the numbers are not trustworthy.
-"""
+letter_mass is the raw probability on the answer letters before renormalising. A low value means the row cannot be trusted."""
 from __future__ import annotations
 
 import base64
@@ -34,7 +28,7 @@ def build_prompt(options: list[str]) -> str:
 
 
 def encode_image(img: Image.Image, quality: int = 95) -> bytes:
-    """One encoding path for clean AND corrupted images, so the codec is never a confound."""
+    """One encoding path for clean and corrupted images, so the codec is never a confound."""
     buf = io.BytesIO()
     img.convert("RGB").save(buf, format="JPEG", quality=quality)
     return buf.getvalue()
@@ -49,8 +43,8 @@ def build_messages(image_bytes: bytes, options: list[str], detail: str = "high")
 
 
 def letter_probs(top_logprobs: list[tuple[str, float]], n_options: int) -> tuple[list[float], float]:
-    """top_logprobs: (token, logprob) pairs for the first output token.
-    Returns (probabilities over the n letters, summing to 1; raw letter mass)."""
+    """Takes (token, logprob) pairs for the first output token.
+    Returns the probabilities over the n letters and the raw letter mass."""
     raw = [0.0] * n_options
     for tok, lp in top_logprobs:
         t = tok.strip().upper().rstrip(".)")
@@ -63,7 +57,7 @@ def letter_probs(top_logprobs: list[tuple[str, float]], n_options: int) -> tuple
 
 
 class OutOfCredits(RuntimeError):
-    """The API account has no balance left. Retrying is pointless; add credits and rerun (cached calls are free)."""
+    """The API account has no balance. Add credits and rerun; cached calls are free."""
 
 
 def _is_out_of_credits(exc: Exception) -> bool:

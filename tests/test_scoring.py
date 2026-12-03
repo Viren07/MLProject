@@ -1,3 +1,4 @@
+"""Tests prompt building, letter probabilities, the disk cache and API error handling."""
 import math
 from types import SimpleNamespace as NS
 

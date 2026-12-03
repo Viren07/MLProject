@@ -1,7 +1,5 @@
-"""Calibrate on clean calibration probs, then report coverage etc. for every saved test condition.
-
-    python scripts/analyze.py
-"""
+"""Calibrates on the clean calibration probs, then reports coverage for every saved test condition.
+Usage: python scripts/analyze.py [--model NAME]"""
 from __future__ import annotations
 
 import argparse

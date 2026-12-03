@@ -1,3 +1,4 @@
+"""Tests that every corruption is deterministic, gets harsher with severity, and matches its table."""
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np

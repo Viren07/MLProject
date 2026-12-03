@@ -1,4 +1,4 @@
-"""Partner images for cutmix/mixup: from images in NO split, always a different room class."""
+"""Partner images for cutmix and mixup, taken from images in no split and always a different room."""
 from __future__ import annotations
 
 from pathlib import Path

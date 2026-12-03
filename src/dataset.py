@@ -1,14 +1,5 @@
-"""MIT Indoor67 as a 5-option multiple-choice scene-recognition task.
-
-The committed manifest in splits/ is the source of truth. Both authors load it
-and nobody regenerates it, so results are comparable. build_items() is kept so
-the manifest can be audited and rebuilt on purpose.
-
-Exchangeability note: pilot, calibration and test are carved out of ONE random
-pool by position after a seeded shuffle. That is what makes them exchangeable,
-which conformal prediction needs on clean data. Do not split by class or by
-the official Train/Test lists.
-"""
+"""MIT Indoor67 as a five-option scene recognition task.
+The manifest in splits/ is the source of truth. Splits come from one seeded shuffle, which is what makes them exchangeable."""
 from __future__ import annotations
 
 import hashlib
@@ -20,8 +11,7 @@ import numpy as np
 LETTERS = "ABCDEFGH"
 IMAGE_EXTS = {".jpg", ".jpeg", ".png"}
 
-# Every one of the 67 classes appears in exactly one group. "Confusable" means a
-# plausible wrong answer for a robot: rooms from the same family.
+# Every class sits in exactly one group. Confusable means a plausible wrong answer.
 CONFUSION_GROUPS: dict[str, list[str]] = {
     "bedroom_like": ["bedroom", "children_room", "nursery", "closet"],
     "home_rooms": ["livingroom", "dining_room", "gameroom", "bathroom"],
@@ -48,9 +38,9 @@ ALL_CLASSES = sorted(CLASS_TO_GROUP)
 DISTRACTOR_MODES = ("random", "mixed", "confusable")
 
 
-# ----------------------------------------------------------------- loading
+# --- loading
 def find_images_root(data_dir) -> Path:
-    """Locate the folder that holds the 67 class subfolders."""
+    """Finds the folder holding the 67 class subfolders."""
     data_dir = Path(data_dir)
     for p in [data_dir, *sorted(data_dir.rglob("Images"))]:
         if p.is_dir():
@@ -64,7 +54,7 @@ def find_images_root(data_dir) -> Path:
 
 
 def load_pool(images_root) -> dict[str, list[str]]:
-    """class -> sorted list of 'class/file.jpg' paths (relative to images_root)."""
+    """class -> sorted list of 'class/file.jpg' paths, relative to images_root."""
     root = Path(images_root)
     pool: dict[str, list[str]] = {}
     for d in sorted(p for p in root.iterdir() if p.is_dir()):
@@ -81,7 +71,7 @@ def load_pool(images_root) -> dict[str, list[str]]:
     return pool
 
 
-# ---------------------------------------------------------------- building
+# --- building
 def _pick(rng: np.random.Generator, pool: list[str], k: int) -> list[str]:
     if k <= 0:
         return []
@@ -118,8 +108,7 @@ def build_items(pool: dict[str, list[str]], seed: int = 0, n_pilot: int = 100,
             chosen.append((c, pool[c][i]))
     chosen = [chosen[int(i)] for i in rng.permutation(len(chosen))]
 
-    # Correct-answer position is balanced exactly within each split (VLMs have letter bias,
-    # so a lucky skew in the draw would leak into coverage). Slots are seeded-shuffled.
+    # Answer position is balanced within each split, because VLMs have a letter bias.
     sizes = [n_pilot, n_calibration, n_test]
     slots: list[int] = []
     for sz in sizes:
@@ -150,7 +139,7 @@ def build_items(pool: dict[str, list[str]], seed: int = 0, n_pilot: int = 100,
     return manifest
 
 
-# -------------------------------------------------------------- validation
+# --- validation
 def verify_manifest(m: dict) -> None:
     n_opt = m["meta"]["n_options"]
     seen_images, seen_ids = set(), set()
