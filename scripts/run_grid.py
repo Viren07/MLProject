@@ -1,12 +1,5 @@
-"""Score images with the VLM under each condition and save the probabilities.
-
-    python scripts/run_grid.py                     # the Week 1 gate: calibration + test, CLEAN only
-    python scripts/run_grid.py --all               # clean + every corruption/severity, on test
-    python scripts/run_grid.py --all --model clip-vit-base-patch32   # same grid, another model
-
-Calibration is always scored clean only. Corrupted conditions are scored on the test split.
-Every API call is cached on disk, so reruns and interrupted runs cost nothing extra.
-"""
+"""Scores images with a model under each condition and saves the probabilities.
+Usage: python scripts/run_grid.py [--all] [--model NAME]. Calls are cached on disk."""
 from __future__ import annotations
 
 import argparse
@@ -25,7 +18,7 @@ from src.scoring import GPTScorer, OutOfCredits  # noqa: E402
 
 
 def build_scorer(mcfg: dict, cfg: dict):
-    """One scorer per provider. Every scorer exposes .score(image, options) -> {probs, letter_mass}."""
+    """One scorer per provider. Each exposes .score(image, options) -> {probs, letter_mass}."""
     provider = mcfg["provider"]
     if provider == "openai":
         return GPTScorer(model=mcfg["name"], cache_dir=cfg["cache_dir"],
@@ -49,7 +42,8 @@ def build_scorer(mcfg: dict, cfg: dict):
                               dtype=mcfg.get("dtype", "bfloat16"),
                               n_options=cfg["task"]["n_options"],
                               max_image_side=mcfg.get("max_image_side"),
-                              processor_kwargs=mcfg.get("processor_kwargs"))
+                              processor_kwargs=mcfg.get("processor_kwargs"),
+                              allow_cpu_offload=mcfg.get("allow_cpu_offload", False))
     raise SystemExit(f"unknown provider {provider!r} for model {mcfg['name']!r}")
 
 

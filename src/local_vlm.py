@@ -1,20 +1,5 @@
-"""Local vision-language models scored the same way as GPT-4o: first-token letter probabilities.
-
-The model is shown the image and the five lettered options, then asked for a single letter. We do
-not generate anything. One forward pass gives the distribution over the next token, and the
-probabilities of the tokens that spell A to E are read off and renormalised over the offered
-letters. That is the same quantity the OpenAI path reads out of top_logprobs, so models from
-different providers stay comparable.
-
-Finding the letter tokens is the fiddly part. Tokenizers represent "A" differently depending on
-whether it follows a space, and the forms differ per family (A, " A", "ÄŠA" and so on). Rather
-than guess, we scan the vocabulary once and keep every token that decodes to a single letter,
-then sum their probabilities. `letter_mass` is the total probability on those tokens before
-renormalising, and a low value means the model is not answering with a bare letter at all, so the
-numbers for that row should not be trusted.
-
-Covers any image-text model transformers can load, which includes Ministral 3, Qwen VL and Gemma.
-"""
+"""Local vision-language models scored like GPT-4o, from first-token letter probabilities.
+letter_mass is the raw probability on the letter tokens before renormalising. A low value means the row cannot be trusted."""
 from __future__ import annotations
 
 import hashlib
@@ -30,7 +15,8 @@ PROMPT_VERSION = "v1"
 
 
 def letter_token_ids(tokenizer, n_options: int) -> dict[str, list[int]]:
-    """Every token id that decodes to a single letter, per letter. Scans the vocab once."""
+    """Every token id that decodes to a single letter.
+    The vocabulary is scanned once, because tokenizers spell the same letter several ways."""
     wanted = set(LETTERS[:n_options])
     out: dict[str, list[int]] = {L: [] for L in wanted}
     for tok, idx in tokenizer.get_vocab().items():
@@ -48,12 +34,12 @@ def letter_token_ids(tokenizer, n_options: int) -> dict[str, list[int]]:
 
 
 class LocalVLMScorer:
-    """Same .score(image, options) contract as GPTScorer, so src/grid.py needs no changes."""
+    """Same score(image, options) contract as GPTScorer."""
 
     def __init__(self, model: str, hf_id: str, cache_dir: str | Path = "results/raw/cache",
                  jpeg_quality: int = 95, load_in_4bit: bool = False, dtype: str = "bfloat16",
                  device: str | None = None, n_options: int = 5, max_image_side: int | None = None,
-                 processor_kwargs: dict | None = None):
+                 processor_kwargs: dict | None = None, allow_cpu_offload: bool = False):
         import torch
         from transformers import AutoConfig, AutoProcessor
 
@@ -76,7 +62,13 @@ class LocalVLMScorer:
             kwargs["quantization_config"] = BitsAndBytesConfig(
                 load_in_4bit=True, bnb_4bit_quant_type="nf4",
                 bnb_4bit_compute_dtype=getattr(torch, dtype), bnb_4bit_use_double_quant=True)
-            kwargs["device_map"] = "auto"
+            # "auto" silently offloads to CPU and bitsandbytes then refuses.
+            # Pinning to one device packs tighter and fails with an honest OOM.
+            if allow_cpu_offload:
+                kwargs["device_map"] = "auto"
+                kwargs["quantization_config"].llm_int8_enable_fp32_cpu_offload = True
+            else:
+                kwargs["device_map"] = {"": 0} if self.device == "cuda" else "auto"
 
         self.processor = AutoProcessor.from_pretrained(hf_id, **(processor_kwargs or {}))
         self.net = self._load(hf_id, kwargs)
@@ -89,10 +81,11 @@ class LocalVLMScorer:
 
     @staticmethod
     def _load(hf_id: str, kwargs: dict):
-        """transformers moved image-text models between auto classes; try the modern one first."""
+        """transformers moved image-text models between auto classes, so the modern one is tried first."""
         import transformers
         errors = []
-        for name in ("AutoModelForImageTextToText", "AutoModelForVision2Seq", "AutoModelForCausalLM"):
+        for name in ("AutoModelForImageTextToText", "AutoModelForMultimodalLM",
+                     "AutoModelForVision2Seq", "AutoModelForCausalLM"):
             cls = getattr(transformers, name, None)
             if cls is None:
                 continue
@@ -108,7 +101,7 @@ class LocalVLMScorer:
         return hashlib.sha1(blob.encode()).hexdigest()
 
     def _inputs(self, img: Image.Image, options: list[str]):
-        """Format as a chat turn ending right where the answer letter would start."""
+        """Formats the prompt as a chat turn ending where the answer letter would start."""
         prompt = build_prompt(options)
         messages = [{"role": "user", "content": [{"type": "image"},
                                                  {"type": "text", "text": prompt}]}]
